@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WORMSURVE</title>
+<style>
+:root{--bg:#efeafc;--panel:#ffffff;--ink:#241b4b;--mut:#6b6396;--line:#d9d0f5;--acc:#ff4f9a;--acc2:#7c4dff;--chip:#f3effd;--ok:#1e9e4a;--bad:#e23b5a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140f2e;--panel:#1e1747;--ink:#f1ecff;--mut:#a79fd6;--line:#362d6e;--chip:#2a2260;--ok:#4be07f;--bad:#ff6b87}}
+:root[data-theme="dark"]{--bg:#140f2e;--panel:#1e1747;--ink:#f1ecff;--mut:#a79fd6;--line:#362d6e;--chip:#2a2260;--ok:#4be07f;--bad:#ff6b87}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100%;padding:14px}
+h1{margin:0;text-align:center;font-size:clamp(28px,6vw,46px);letter-spacing:6px;font-weight:900;background:linear-gradient(90deg,var(--acc),var(--acc2),#2fbf5b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--mut);margin:2px 0 14px;font-size:14px}
+.wrap{display:grid;grid-template-columns:minmax(0,560px) minmax(300px,380px);gap:16px;justify-content:center;max-width:980px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,560px)}}
+.board{position:relative;border-radius:18px;padding:8px;background:linear-gradient(135deg,var(--acc2),var(--acc));box-shadow:0 10px 30px rgba(124,77,255,.35)}
+canvas{display:block;width:100%;aspect-ratio:1/1;border-radius:12px;background:#2fbf5b}
+.ov{position:absolute;inset:8px;border-radius:12px;background:rgba(20,15,46,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:16px;gap:8px;animation:fade .3s}
+.ov.hide{display:none}
+.ov h2{margin:0;font-size:clamp(26px,6vw,40px);letter-spacing:3px}
+.ov p{margin:0;max-width:300px;font-size:15px}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.panel{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat span{display:block;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.stat b{font-size:28px;font-variant-numeric:tabular-nums}
+.stat.score b{color:var(--acc)}
+.ptr{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:8px}
+.ptr div{background:var(--chip);border-radius:8px;padding:3px 8px}
+.ptr b{color:var(--acc2)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;max-height:112px;overflow-y:auto;padding:2px}
+.chip{position:relative;font:600 12px ui-monospace,Menlo,Consolas,monospace;background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:4px 7px}
+.chip i{font-style:normal;position:absolute;top:-8px;left:2px;font-size:9px;padding:0 4px;border-radius:6px;color:#fff}
+.chip.f{border-color:var(--bad);margin-top:6px}.chip.f i.F{background:var(--bad)}
+.chip.r{border-color:var(--ok);margin-top:6px}.chip.r i.R{background:var(--ok)}
+.chip.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.3);background:var(--ok)}100%{transform:scale(1)}}
+.note{font-size:12px;color:var(--mut);margin-top:8px;line-height:1.5}
+.log{list-style:none;margin:0;padding:0;font:12px ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;gap:3px;min-height:130px}
+.log li{animation:fade .3s}
+.tag{display:inline-block;min-width:60px;text-align:center;border-radius:6px;padding:0 4px;margin-right:6px;font-weight:700;color:#fff}
+.CREATE{background:#1e9e4a}.READ{background:#2f7be8}.UPDATE{background:#c98a00}.DELETE{background:#e23b5a}.ERROR{background:#7a1f3a}
+.btns{display:flex;gap:10px}
+button{font:inherit;font-weight:800;letter-spacing:1px;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--acc2),var(--acc));box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.btns button{flex:1}
+button.alt{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+.pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,52px);gap:6px;justify-content:center}
+.pad button{padding:0;font-size:20px}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .rt{grid-column:3;grid-row:2}
+.legend{font-size:12px;color:var(--mut);text-align:center}
+</style>
+</head>
+<body>
+<h1>WORMSURVE</h1>
+<p class="sub">Eat food to grow, avoid walls to survive. The worm is a FIFO queue.</p>
+<div class="wrap">
+  <div>
+    <div class="board">
+      <canvas id="cv"></canvas>
+      <div class="ov" id="ov"><h2 id="ovT">WORMSURVE</h2><p id="ovM"></p><button id="ovB">START</button></div>
+    </div>
+    <p class="legend">Move: W A S D or arrow keys · Pause: Space · Restart: R</p>
+  </div>
+  <div class="panel">
+    <div class="stats">
+      <div class="stat"><span>Survival timer</span><b id="sT">0s</b></div>
+      <div class="stat"><span>Food collected</span><b id="sF">0</b></div>
+      <div class="stat"><span>Worm length</span><b id="sL">3</b></div>
+      <div class="stat score"><span>Score</span><b id="sS">0</b></div>
+    </div>
+    <div class="card">
+      <h3>Worm body queue</h3>
+      <div class="ptr">
+        <div>FRONT index: <b id="qF">0</b></div>
+        <div>REAR index: <b id="qR">0</b></div>
+        <div>Size: <b id="qS">0</b>/<span id="qC"></span></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="note" id="qN"></div>
+    </div>
+    <div class="card"><h3>Operations log</h3><ul class="log" id="log"></ul></div>
+    <div class="btns"><button id="bStart">START</button><button id="bRestart" class="alt">RESTART</button></div>
+    <div class="pad">
+      <button class="u" data-d="U">▲</button><button class="l" data-d="L">◀</button><button class="d" data-d="D">▼</button><button class="rt" data-d="R">▶</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================== QUEUE (circular array, no libraries) ================== */
+const N = 16, CAP = N * N, TICK = 140;
+
+function makeQueue() { return { a: new Array(CAP).fill(null), front: 0, rear: -1, size: 0 }; }
+
+/* ENQUEUE: insert at REAR. Returns false on overflow. */
+function enqueue(q, p) {
+  if (q.size === CAP) return false;
+  q.rear = (q.rear + 1) % CAP;
+  q.a[q.rear] = p;
+  q.size++;
+  return true;
+}
+/* DEQUEUE: remove from FRONT (oldest). Returns null on underflow. */
+function dequeue(q) {
+  if (q.size === 0) return null;
+  const p = q.a[q.front];
+  q.a[q.front] = null;
+  q.front = (q.front + 1) % CAP;
+  q.size--;
+  if (q.size === 0) { q.front = 0; q.rear = -1; }
+  return p;
+}
+/* PEEK: read FRONT without removing. */
+function peek(q) { return q.size ? q.a[q.front] : null; }
+/* DISPLAY: list elements FRONT -> REAR. */
+function display(q) {
+  const out = [];
+  for (let i = 0; i < q.size; i++) out.push(q.a[(q.front + i) % CAP]);
+  return out;
+}
+
+/* ================== GAME STATE ================== */
+const $ = id => document.getElementById(id);
+const cv = $("cv"), cx = cv.getContext("2d");
+let q, occ, wall, foods, dir, nextDir, status, elapsed, acc, eaten, logs, lastEnq, lastDeq, parts, flash, shake;
+const DIRS = { U: { r: -1, c: 0 }, D: { r: 1, c: 0 }, L: { r: 0, c: -1 }, R: { r: 0, c: 1 } };
+
+const grid = v => Array.from({ length: N }, () => Array(N).fill(v));
+const P = p => "(" + p.r + "," + p.c + ")";
+function log(tag, msg) { logs.unshift({ tag, msg }); if (logs.length > 7) logs.pop(); }
+
+/* CREATE: ENQUEUE wrapper that also marks the cell as occupied */
+function segEnqueue(p) {
+  if (!enqueue(q, p)) { log("ERROR", "OVERFLOW: queue full"); return false; }
+  occ[p.r][p.c]++; lastEnq = p;
+  log("CREATE", "ENQUEUE " + P(p) + " at REAR");
+  return true;
+}
+/* DELETE: DEQUEUE wrapper that frees the cell */
+function segDequeue() {
+  const p = dequeue(q);
+  if (!p) { log("ERROR", "UNDERFLOW: queue empty"); return null; }
+  occ[p.r][p.c]--; lastDeq = p;
+  log("DELETE", "DEQUEUE " + P(p) + " from FRONT");
+  return p;
+}
+const foodAt = (r, c) => foods.findIndex(f => f.r === r && f.c === c);
+
+function emptyCell() {
+  const list = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+    if (!occ[r][c] && !wall[r][c] && foodAt(r, c) < 0) list.push({ r, c });
+  return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+}
+/* CREATE: food ball / wall at a random empty cell */
+function spawnFood() { const p = emptyCell(); if (p) { foods.push(p); log("CREATE", "Food ball placed at " + P(p)); } }
+function spawnWall() { const p = emptyCell(); if (p) { wall[p.r][p.c] = 1; log("CREATE", "New wall built at " + P(p)); } }
+
+function init() {
+  q = makeQueue(); occ = grid(0); wall = grid(0); foods = [];
+  dir = DIRS.R; nextDir = dir; status = "idle";
+  elapsed = 0; acc = 0; eaten = 0; parts = []; flash = 0; shake = 0;
+  logs = []; lastEnq = lastDeq = null;
+  for (let i = 0; i < 3; i++) segEnqueue({ r: 8, c: 3 + i });
+  spawnFood(); spawnFood(); spawnWall(); spawnWall();
+  renderAll();
+}
+
+const seconds = () => Math.floor(elapsed / 1000);
+const score = () => eaten * 10 + seconds();
+
+/* ================== ONE GAME STEP ================== */
+function step() {
+  dir = nextDir;
+  const head = q.a[q.rear];                          /* REAR = head */
+  const n = { r: (head.r + dir.r + N) % N, c: (head.c + dir.c + N) % N };
+
+  /* Wall (or own body) hit: DEQUEUE only, worm shrinks, head stays */
+  if (wall[n.r][n.c] || occ[n.r][n.c]) {
+    log("UPDATE", "Hit " + (wall[n.r][n.c] ? "WALL" : "own body") + " at " + P(n) + " - shrink");
+    segDequeue();
+    flash = 1; shake = 6; burst(n, "#ff4f6d", 10);
+    if (q.size === 0) return gameOver();
+    renderAll(); return;
+  }
+  const fi = foodAt(n.r, n.c);
+  segEnqueue(n);                                     /* every move ENQUEUEs the new head */
+  if (fi >= 0) {                                     /* food: skip DEQUEUE so worm grows */
+    eaten++; foods.splice(fi, 1);
+    log("UPDATE", "Food eaten! No DEQUEUE, length = " + q.size);
+    burst(n, "#fff36b", 16); spawnFood(); spawnWall();
+  } else {
+    segDequeue();                                    /* no food: remove oldest segment */
+  }
+  renderAll();
+}
+
+function gameOver() {
+  status = "over"; shake = 10;
+  log("UPDATE", "Queue empty - GAME OVER");
+  renderAll();
+}
+
+/* ================== RENDER PANEL (READ) ================== */
+function renderAll() {
+  const items = display(q), pk = peek(q);
+  $("sF").textContent = eaten; $("sL").textContent = q.size;
+  $("qF").textContent = q.size ? q.front : -1;
+  $("qR").textContent = q.size ? q.rear : -1;
+  $("qS").textContent = q.size; $("qC").textContent = CAP;
+  $("chips").innerHTML = items.map((p, i) => {
+    const f = i === 0, r = i === items.length - 1;
+    return '<span class="chip' + (f ? " f" : "") + (r ? " r pop" : "") + '">' +
+      (f ? '<i class="F">FRONT</i>' : "") + (r ? '<i class="R">REAR</i>' : "") + p.r + "," + p.c + "</span>";
+  }).join("");
+  $("qN").innerHTML = "PEEK: " + (pk ? "FRONT (oldest) = " + P(pk) : "queue empty") +
+    "<br>Last ENQUEUE: " + (lastEnq ? P(lastEnq) : "-") + " · Last DEQUEUE: " + (lastDeq ? P(lastDeq) : "-") +
+    "<br>FIFO: the first segment in is the first one out.";
+  $("log").innerHTML = logs.map(l => '<li><span class="tag ' + l.tag + '">' + l.tag + "</span>" + l.msg + "</li>").join("");
+  renderStats(); renderOverlay();
+}
+function renderStats() { $("sT").textContent = seconds() + "s"; $("sS").textContent = score(); }
+
+function renderOverlay() {
+  const ov = $("ov");
+  ov.classList.toggle("hide", status === "run");
+  $("bStart").textContent = status === "run" ? "PAUSE" : status === "pause" ? "RESUME" : "START";
+  if (status === "idle") { $("ovT").textContent = "WORMSURVE"; $("ovM").textContent = "Press a direction key (W A S D / arrows) or START."; $("ovB").textContent = "START"; }
+  if (status === "pause") { $("ovT").textContent = "PAUSED"; $("ovM").textContent = "Take a breath. The queue is waiting."; $("ovB").textContent = "RESUME"; }
+  if (status === "over") {
+    $("ovT").textContent = "GAME OVER";
+    $("ovM").textContent = "No segments left in the queue. Survived " + seconds() + "s, ate " + eaten + " food, final score " + score() + ".";
+    $("ovB").textContent = "PLAY AGAIN";
+  }
+}
+
+/* ================== CONTROLS ================== */
+function setDir(k) {
+  const d = DIRS[k];
+  if (q.size > 1 && d.r === -dir.r && d.c === -dir.c) return;   /* no instant reverse */
+  nextDir = d;
+  if (status === "idle") { status = "run"; renderOverlay(); }
+  else if (status === "pause") { status = "run"; renderOverlay(); }
+}
+function toggle() {
+  if (status === "over") { init(); status = "run"; renderOverlay(); }
+  else if (status === "run") status = "pause";
+  else status = "run";
+  renderOverlay();
+}
+const KEYS = { w: "U", arrowup: "U", s: "D", arrowdown: "D", a: "L", arrowleft: "L", d: "R", arrowright: "R" };
+document.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (KEYS[k]) { e.preventDefault(); if (status !== "over") setDir(KEYS[k]); }
+  else if (k === " ") { e.preventDefault(); if (status === "run" || status === "pause") toggle(); }
+  else if (k === "r") init();
+  else if (k === "enter" && status !== "run") toggle();
+});
+$("bStart").onclick = toggle; $("ovB").onclick = toggle; $("bRestart").onclick = init;
+document.querySelectorAll(".pad button").forEach(b => b.onclick = () => { if (status !== "over") setDir(b.dataset.d); });
+
+/* ================== DRAWING ================== */
+function resize() { cv.width = cv.height = Math.round(cv.clientWidth * (window.devicePixelRatio || 1)); }
+window.addEventListener("resize", resize);
+function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); cx.fill(); }
+function burst(p, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, v = 2 + Math.random() * 4;
+    parts.push({ x: p.c + .5, y: p.r + .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color });
+  }
+}
+function draw(t, dt) {
+  const W = cv.width, s = W / N;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, W);
+  if (shake > 0) { cx.translate((Math.random() - .5) * shake * W / 200, (Math.random() - .5) * shake * W / 200); shake = Math.max(0, shake - dt / 40); }
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    cx.fillStyle = (r + c) % 2 ? "#34c760" : "#2db356"; cx.fillRect(c * s, r * s, s + 1, s + 1);
+    if (wall[r][c]) {
+      cx.fillStyle = "#4a3a7a"; rr(c * s + s * .06, r * s + s * .06, s * .88, s * .88, s * .18);
+      cx.fillStyle = "#7a64c4"; rr(c * s + s * .14, r * s + s * .14, s * .72, s * .22, s * .1);
+    }
+  }
+  const pulse = 1 + .14 * Math.sin(t / 160);
+  foods.forEach(f => {
+    cx.save(); cx.shadowColor = "#ff4f6d"; cx.shadowBlur = s * .5; cx.fillStyle = "#ff4f6d";
+    cx.beginPath(); cx.arc((f.c + .5) * s, (f.r + .5) * s, s * .3 * pulse, 0, 6.283); cx.fill(); cx.restore();
+    cx.fillStyle = "rgba(255,255,255,.7)"; cx.beginPath(); cx.arc((f.c + .4) * s, (f.r + .4) * s, s * .07, 0, 6.283); cx.fill();
+  });
+  const n = q.size;
+  for (let i = 0; i < n; i++) {                       /* FRONT (tail) -> REAR (head) */
+    const p = q.a[(q.front + i) % CAP], k = n > 1 ? i / (n - 1) : 1;
+    cx.fillStyle = i === n - 1 ? "#ff9f1c" : "hsl(" + (52 - 14 * k) + ",95%," + (66 - 14 * k) + "%)";
+    const m = i === n - 1 ? .04 : .1 + .06 * (1 - k);
+    rr(p.c * s + s * m, p.r * s + s * m, s * (1 - 2 * m), s * (1 - 2 * m), s * .3);
+  }
+  if (n) {                                            /* eyes on the head */
+    const h = q.a[q.rear], cxh = (h.c + .5) * s, cyh = (h.r + .5) * s, px = -dir.r, py = dir.c;
+    [-1, 1].forEach(sd => {
+      const ex = cxh + dir.c * s * .15 + px * sd * s * .18, ey = cyh + dir.r * s * .15 + py * sd * s * .18;
+      cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(ex, ey, s * .11, 0, 6.283); cx.fill();
+      cx.fillStyle = "#222"; cx.beginPath(); cx.arc(ex + dir.c * s * .04, ey + dir.r * s * .04, s * .05, 0, 6.283); cx.fill();
+    });
+  }
+  parts = parts.filter(p => p.life > 0);
+  parts.forEach(p => {
+    p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; p.life -= dt / 500;
+    cx.globalAlpha = Math.max(0, p.life); cx.fillStyle = p.color;
+    cx.beginPath(); cx.arc(p.x * s, p.y * s, s * .09, 0, 6.283); cx.fill();
+  });
+  cx.globalAlpha = 1;
+  if (flash > 0) { cx.fillStyle = "rgba(255,40,80," + (flash * .4) + ")"; cx.fillRect(0, 0, W, W); flash = Math.max(0, flash - dt / 300); }
+}
+
+/* ================== MAIN LOOP ================== */
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(100, t - last); last = t;
+  if (status === "run") {
+    elapsed += dt; acc += dt;
+    while (acc >= TICK && status === "run") { acc -= TICK; step(); }
+    renderStats();
+  }
+  draw(t, dt);
+  requestAnimationFrame(frame);
+}
+resize(); init(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
